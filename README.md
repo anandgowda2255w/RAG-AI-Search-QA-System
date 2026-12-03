@@ -1,4 +1,6 @@
-# Grounded RAG
+# RAG AI Search and Q&A System
+
+RAG型AI検索・質問応答システム
 
 Ask questions about your own PDFs, text files and images, in English or Japanese. Every statement in an answer is checked against a word-for-word quote from your files, and the app is designed to say so when the answer isn't there.
 
