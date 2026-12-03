@@ -1,0 +1,34 @@
+# Copy .env.example to .env first, then: docker compose up
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_PASSWORD: rag
+      POSTGRES_DB: rag
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: pg_isready -U postgres
+      interval: 2s
+      retries: 20
+
+  app:
+    build: .
+    env_file: .env
+    environment: &settings
+      DATABASE_URL: postgresql://postgres:rag@db:5432/rag
+      OLLAMA_URL: http://host.docker.internal:11434
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["127.0.0.1:8501:8501"]
+    depends_on: {db: {condition: service_healthy}}
+
+  api:
+    build: .
+    command: uvicorn api.main:app --host 0.0.0.0
+    env_file: .env
+    environment: *settings
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on: {db: {condition: service_healthy}}
+
+volumes:
+  db:
