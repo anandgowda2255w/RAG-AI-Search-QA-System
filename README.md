@@ -18,7 +18,7 @@ flowchart LR
 | Part | What it does |
 | --- | --- |
 | Agent | A LangGraph agent rewrites the question, splits it into searches, and searches again when the first results don't cover it |
-| Search | BGE-M3 or Gemini embeddings and BM25 keyword search, merged by rank and reranked with BGE |
+| Search | BGE-M3 or Gemini embeddings and BM25 keyword search, merged by rank, then reranked: by the BGE reranker for English questions, and by the chat model for Japanese questions or when Cloudflare isn't set up |
 | Images | A vision model describes images so they can be searched, and the original is shown with the answer |
 | Grounding | The quote and every number must appear in the source, and a second model call checks each claim |
 | Guardrails | Refuses prompt injection, hides suspicious passages, and removes card numbers and API keys |
@@ -40,7 +40,7 @@ Add at least one free key to `.env`. The file says where to get each one.
 | --- | --- |
 | [Gemini](https://aistudio.google.com/apikey) | Answers, images and embeddings |
 | [Groq](https://console.groq.com/keys) | Backup for answers and images |
-| [Cloudflare Workers AI](https://dash.cloudflare.com) | BGE-M3 embeddings and reranking |
+| [Cloudflare Workers AI](https://dash.cloudflare.com) | BGE-M3 embeddings and the BGE reranker (English) |
 | [Ollama](https://ollama.com) | Local backup, with no key |
 
 Google may use data sent to Gemini's free tier to improve its products, so use Ollama for private documents. To run fully on Ollama, leave the keys empty and run `ollama pull qwen2.5:3b` and `ollama pull bge-m3`.
