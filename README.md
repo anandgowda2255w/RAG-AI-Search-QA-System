@@ -6,6 +6,12 @@ Ask questions about your own PDFs, text files and images, in English or Japanese
 
 ![An answer with its quoted source](docs/answer.jpg)
 
+## Private libraries
+
+Set `RAG_WORKSPACES` in the server's .env file to a JSON object mapping a workspace name to a unique secret key for each library. Use lowercase ASCII names beginning with a letter (up to 40 letters, digits or underscores). Generate each key with `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Enter the assigned key in the sidebar, or send it in the API's Authorization header as a Bearer token. Use HTTPS for remote deployments. An empty configuration denies access.
+
+To grant access to an existing pre-upgrade database, assign its owner the reserved workspace name `legacy`. Other workspaces start empty. Rotate a key by replacing its value under the same name and restarting the services.
+
 ## How it works
 
 ```mermaid
