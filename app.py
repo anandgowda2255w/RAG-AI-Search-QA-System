@@ -5,7 +5,7 @@ import streamlit as st
 from rag import demo
 from rag.storage import open_store
 from rag.workspaces import workspace_for
-from ui import chat, sidebar, theme
+from ui import chat, sidebar, theme, lab
 
 st.set_page_config(page_title="Grounded RAG", page_icon="📚", layout="centered")
 theme.apply()
@@ -25,4 +25,5 @@ else:
         st.session_state.workspace = workspace
     store = st.cache_resource(open_store)(workspace)
     sidebar.render(store)
-chat.render(store)
+if lab.navigation(store):
+    chat.render(store)
