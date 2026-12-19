@@ -3,3 +3,9 @@ __pycache__/
 .env
 data/
 .pytest_cache/
+
+.env.*
+!.env.example
+*.gguf
+*.safetensors
+models/

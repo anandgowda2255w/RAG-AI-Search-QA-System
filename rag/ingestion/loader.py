@@ -1,4 +1,5 @@
 """Read an uploaded file and add it to the store."""
+
 import io
 
 from pypdf import PdfReader
@@ -8,7 +9,13 @@ from ..models import embeddings
 from ..models.client import LLMError
 from .chunk import Chunk
 from .images import read_image
-from .splitter import split
+from ..config import env
+from ..retrieval.strategies import chunk
+
+
+def split(text):
+    return chunk(text, env("CHUNK_MODE", "original"))
+
 
 TEXT_TYPES = ("txt", "md", "csv")
 IMAGE_TYPES = ("png", "jpg", "jpeg", "webp")
@@ -37,9 +44,13 @@ def load(name: str, data: bytes) -> tuple[list[Chunk], list[str]]:
         raise ValueError(f"{name}: this file type isn't supported")
 
     if len(images) > MAX_PDF_IMAGES:
-        warnings.append(f"{name}: only the first {MAX_PDF_IMAGES} of {len(images)} images were read")
+        warnings.append(
+            f"{name}: only the first {MAX_PDF_IMAGES} of {len(images)} images were read"
+        )
 
-    chunks = [Chunk(text, number) for number, body in pages for text in split(redact(body))]
+    chunks = [
+        Chunk(text, number) for number, body in pages for text in split(redact(body))
+    ]
     for number, raw in images[:MAX_PDF_IMAGES]:
         try:
             description, jpeg = read_image(raw)

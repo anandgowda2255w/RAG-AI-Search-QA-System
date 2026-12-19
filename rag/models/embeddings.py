@@ -1,50 +1,52 @@
-"""Text embeddings for search by meaning."""
-import httpx
+"""Local embeddings only. Keep 1024-wide pgvector compatible with older libraries."""
+
 import numpy as np
-
+import httpx
 from ..config import DIMENSIONS, env
+from .providers import ollama_url
 from .client import LLMError, post
-from .providers import cloudflare, ollama_url
-
-BGE, GEMINI_EMBED = "bge-m3", "gemini-embedding-2"
 
 
-def embed_model() -> str:
-    """The model for new documents. Each chunk remembers which one was used."""
-    if choice := env("EMBED_MODEL"):
-        return choice
-    return GEMINI_EMBED if env("GEMINI_API_KEY") and not cloudflare() else BGE
+def embed_model():
+    return env("EMBEDDING_MODEL", env("EMBED_MODEL", "bge-m3"))
 
 
-def embed(texts: list[str], model: str, query: bool = False) -> np.ndarray:
-    """Unit-length vectors, one row per text."""
-    if model == GEMINI_EMBED:
-        texts = [f"task: question answering | query: {t}" if query else f"title: none | text: {t}" for t in texts]
-        backends = [("https://generativelanguage.googleapis.com/v1beta/openai", env("GEMINI_API_KEY"),
-                     GEMINI_EMBED, {"dimensions": DIMENSIONS})]
-    else:
-        # The same BGE-M3 model runs in both places, so its vectors are interchangeable
-        backends = [(ollama_url(), "ollama", BGE, {})]
-        if cf := cloudflare():
-            backends.insert(0, (f"{cf[0]}/v1", cf[1], "@cf/baai/bge-m3", {}))
+def embed(texts, model, query=False):
+    try:
+        if model == "gemini-embedding-2":
+            raise LLMError("Reindex legacy hosted embeddings locally")
+        if model == "intfloat/multilingual-e5-small":
+            from .local import encode
 
-    for url, key, name, extra in backends:
-        try:
+            vectors = encode(texts, query)
+        else:
             rows = []
             for i in range(0, len(texts), 16):
-                rows += _embed_batch(url, key, name, texts[i:i + 16], extra)
-            vectors = np.array(rows, dtype=np.float32)
-            return vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
-        except (httpx.HTTPError, ValueError, KeyError):
-            continue
-    raise LLMError(f"No provider could run the {model} embedding model")
-
-
-def _embed_batch(url: str, key: str, model: str, texts: list[str], extra: dict) -> list:
-    data = post(f"{url}/embeddings", key, {"model": model, "input": texts, **extra})["data"]
-    if len(data) == len(texts):
-        return [d["embedding"] for d in data]
-    if len(texts) == 1:
-        raise ValueError("no embedding returned")
-    # Some multimodal models merge a batch into one vector, so send texts one at a time
-    return [row for t in texts for row in _embed_batch(url, key, model, [t], extra)]
+                reply = post(
+                    ollama_url() + "/embeddings",
+                    "ollama",
+                    dict(model=model, input=texts[i : i + 16]),
+                    timeout=15,
+                )
+                rows.extend(x["embedding"] for x in reply["data"])
+            vectors = np.asarray(rows, dtype=np.float32)
+        if (
+            vectors.ndim != 2
+            or len(vectors) != len(texts)
+            or not 0 < vectors.shape[1] <= DIMENSIONS
+        ):
+            raise ValueError()
+        norm = np.linalg.norm(vectors, axis=1, keepdims=True)
+        if not np.isfinite(norm).all() or (norm == 0).any():
+            raise ValueError()
+        return np.pad(vectors / norm, ((0, 0), (0, DIMENSIONS - vectors.shape[1])))
+    except (
+        httpx.HTTPError,
+        ValueError,
+        KeyError,
+        TypeError,
+        ImportError,
+        OSError,
+        RuntimeError,
+    ) as exc:
+        raise LLMError("Local embeddings unavailable") from exc
