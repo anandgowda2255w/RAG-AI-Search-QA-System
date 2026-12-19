@@ -1,6 +1,7 @@
 """Chunks in PostgreSQL, with vector search by pgvector."""
 import numpy as np
 import psycopg
+from psycopg import sql
 from pgvector.psycopg import register_vector
 
 from ..config import DIMENSIONS
@@ -8,14 +9,19 @@ from ..ingestion.chunk import Chunk
 
 
 class PostgresStore:
-    def __init__(self, url: str):
+    def __init__(self, url: str, workspace=None):
+        schema = "public" if workspace in (None, "legacy") else "rag_" + workspace
+        select_schema = sql.SQL("SET search_path TO {}, public").format(sql.Identifier(schema))
         def connect():
             db = psycopg.connect(url)
+            db.execute(select_schema)
             register_vector(db)
             return db
 
         with psycopg.connect(url) as db:
-            db.execute("CREATE EXTENSION IF NOT EXISTS vector")
+            db.execute("CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public")
+            db.execute(sql.SQL("CREATE SCHEMA IF NOT EXISTS {}").format(sql.Identifier(schema)))
+            db.execute(select_schema)
             db.execute(f"""CREATE TABLE IF NOT EXISTS chunks (
                 id BIGSERIAL PRIMARY KEY, document TEXT NOT NULL, page INTEGER NOT NULL, text TEXT NOT NULL,
                 image BYTEA, model TEXT, embedding vector({DIMENSIONS}))""")
