@@ -28,5 +28,8 @@ jobs:
       - run: python -m evals.quality --gate
       - run: docker compose up --build -d --wait --wait-timeout 120
       - run: curl -fsS http://localhost:8001/health
+      - name: Verify bilingual citations in Compose
+        run: |
+          curl -fsS http://localhost:8001/ask -H "Content-Type: application/json" -d '{"question":"育児休業の提出期限と例外の承認者は？"}' | python -c 'import json,sys; assert {c["document"] for c in json.load(sys.stdin)["claims"]} == {"policy-01.md","approval-01.md"}'
       - run: docker compose down
         if: always()

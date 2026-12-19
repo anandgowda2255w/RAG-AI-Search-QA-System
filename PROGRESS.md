@@ -5,3 +5,6 @@
 
 ## Checkpoint 4
 Dashboard, browser smoke test, locked synthetic evaluation and 30 local judge decisions. Manual spot check of validation cases ja-01-fact-10, ja-01-multi-12 and ja-01-absent-13 yielded three passes. The multi-hop answer cites policy-01.md and approval-01.md. Neither supplies an overseas phone number. The judge passed the first two and failed the refusal, giving 2/3 agreement. This tiny all-pass sample cannot establish judge reliability.
+
+## Checkpoint 5
+Reproducible README, screenshots, interview guide and Compose API citation assertion. Local Docker hit a disk limit. Use the final GitHub Actions run for full-stack verification. No paid APIs used.

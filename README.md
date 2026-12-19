@@ -1,86 +1,113 @@
-# RAG AI Search and Q&A System
+# Japanese and English policy search
 
-RAG型AI検索・質問応答システム
+Find the deadline in one policy and the exception approver in another. Each claim links to the document and exact passage. A read-only synthetic library lets you inspect retrieval, refusals and evaluation without a model download or API key.
 
-Ask questions about your own PDFs, text files and images, in English or Japanese. Every statement in an answer is checked against a word-for-word quote from your files, and the app is designed to say so when the answer isn't there.
+![Answer with evidence](docs/ask.png)
 
-![An answer with its quoted source](docs/answer.jpg)
+## Run locally
 
-## Private libraries
+Use Docker with Compose 2.24 or newer. From the repository root run
 
-Set `RAG_WORKSPACES` in the server's .env file to a JSON object mapping a workspace name to a unique secret key for each library. Use lowercase ASCII names beginning with a letter (up to 40 letters, digits or underscores). Generate each key with `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Enter the assigned key in the sidebar, or send it in the API's Authorization header as a Bearer token. Use HTTPS for remote deployments. An empty configuration denies access.
-
-To grant access to an existing pre-upgrade database, assign its owner the reserved workspace name `legacy`. Other workspaces start empty. Rotate a key by replacing its value under the same name and restarting the services.
-
-## How it works
-
-```mermaid
-flowchart LR
-  Q[Question] --> G[Guardrails] --> P[Plan searches] --> R[Search and rerank] --> A[Draft claims with quotes] --> V[Verify claims]
-  V -->|something is missing| R
-  V --> F[Answer with sources]
-```
-
-| Part | What it does |
-| --- | --- |
-| Agent | A LangGraph agent rewrites the question, splits it into searches, and searches again when the first results don't cover it |
-| Search | BGE-M3 or Gemini embeddings and BM25 keyword search, merged by rank, then reranked: by the BGE reranker for English questions, and by the chat model for Japanese questions or when Cloudflare isn't set up |
-| Images | A vision model describes images so they can be searched, and the original is shown with the answer |
-| Grounding | The quote and every number must appear in the source, and a second model call checks each claim |
-| Guardrails | Refuses prompt injection, hides suspicious passages, and removes card numbers and API keys |
-| Models | Uses free cloud models and moves to the next one when a provider is busy, ending with Ollama on your computer |
-
-## Run it
-
-You need Python 3.12 or newer.
-
-```bash
-pip install -r requirements.txt
-cp .env.example .env
-streamlit run app.py
-```
-
-Add at least one free key to `.env`. The file says where to get each one.
-
-| Provider | Used for |
-| --- | --- |
-| [Gemini](https://aistudio.google.com/apikey) | Answers, images and embeddings |
-| [Groq](https://console.groq.com/keys) | Backup for answers and images |
-| [Cloudflare Workers AI](https://dash.cloudflare.com) | BGE-M3 embeddings and the BGE reranker (English) |
-| [Ollama](https://ollama.com) | Local backup, with no key |
-
-Google may use data sent to Gemini's free tier to improve its products, so use Ollama for private documents. To run fully on Ollama, leave the keys empty and run `ollama pull qwen2.5:3b` and `ollama pull bge-m3`.
-
-### With PostgreSQL and pgvector
-
-```bash
+```sh
 docker compose up
 ```
 
-This starts the web app on port 8501, the REST API on port 8000 and a pgvector database. Without Docker, documents are kept in a local SQLite file.
+Open [Streamlit](http://localhost:8501) and click **Ask sample**, or open [FastAPI docs](http://localhost:8001/docs). The demo includes 40 benchmark documents plus two original samples. Try a two-document question.
 
-## REST API
+```sh
+curl -fsS http://localhost:8001/ask -H 'Content-Type: application/json' \
+  -d '{"question":"育児休業の提出期限と例外の承認者は？"}'
+```
 
-Start it with `uvicorn api.main:app`. The interactive docs are at `/docs`.
+For private libraries, copy `.env.example` to `.env`, set `RAG_WORKSPACES='{"team":"replace-with-a-long-random-secret"}'` and recreate the services with `docker compose up -d --force-recreate`. This disables public demo access. Use the library secret in the UI or as an HTTP Bearer token. Upload via POST /documents, list via GET /documents and remove via DELETE /documents/{name}. Keep the PostgreSQL volume private. The Compose credentials and loopback ports are for local development.
 
-| Request | Does |
-| --- | --- |
-| `POST /documents` | Add a file |
-| `GET /documents` | List files |
-| `DELETE /documents/{name}` | Remove a file |
-| `POST /ask` | Get an answer with its quotes |
+## One key for generation
 
-## Where things are
+The default is fast sentence extraction. No local generation server is required. To opt into hosted inference on synthetic examples, put these values in the ignored `.env` file and recreate the services.
 
-| Folder | Contents |
-| --- | --- |
-| `rag/agent` | The agent's steps, prompts and graph |
-| `rag/guardrails` | Question checks, redaction and grounding |
-| `rag/ingestion` | Reading and splitting files |
-| `rag/models` | Providers, fallback, embeddings and reranking |
-| `rag/retrieval` | Keyword and hybrid search |
-| `rag/storage` | SQLite and pgvector |
-| `ui`, `api` | Web app and REST API |
-| `evals` | Questions that measure the agent on the sample documents |
+```dotenv
+LLM_API_KEY=<provider-key>
+LLM_MODEL=<provider-model-id>
+```
 
-Run the tests with `pytest` and the evaluation with `python -m evals.run`.
+Set LLM_PROVIDER explicitly for ambiguous key prefixes, especially DeepSeek or Mistral keys resembling OpenAI keys. The router also recognizes Groq, Gemini, OpenRouter and Anthropic. A custom LLM_BASE_URL must point to a trusted compatible chat endpoint including its API version. The endpoint receives your key. Model support for JSON and images varies. See [.env.example](.env.example) for role overrides. Hosted calls can incur charges. No hosted calls were used for the results below.
+
+Only allowlisted questions in the immutable demo can use hosted generation. History is excluded on that route. Free text and private workspaces stay extractive unless a local model is enabled. For local Ollama set USE_LOCAL_LLM=1 and OLLAMA_MODEL to an installed model, leaving the hosted settings empty. For a native local compatible server set LLM_BASE_URL=http://127.0.0.1:8855/v1 and LLM_MODEL. In Docker use host.docker.internal for the host. Keep private data out of the bundled samples and evaluation files.
+
+## Architecture
+
+```mermaid
+flowchart TD
+  A[Streamlit or FastAPI] --> B[Workspace and question guards]
+  B --> C[Scoped answer cache]
+  C --> D[Retrieval and workflow links]
+  E[Demo files or private PostgreSQL / SQLite] --> D
+  D --> F[Extract quoted sentences]
+  D --> G[Optional LangGraph model route]
+  G --> H[Check evidence and numbers]
+  H -->|bounded retry| D
+  G -->|provider error| F
+  H --> I[Cited answer or refusal]
+  F --> I
+  I --> J[Timing and usage trace]
+```
+
+Graph retrieval expands lexical matches through shared workflow identifiers across documents. This is a small explicit graph without LLM-generated communities. EXCERPT_SEARCH controls extraction retrieval and SEARCH_MODE controls agent retrieval. The bounded in-memory cache uses conservative synonym rules, workspace, corpus revision and model context. It skips follow-up histories and does not recognize arbitrary paraphrases. Traces record stage timings, calls and estimated yen per answer. Set INPUT_JPY_PER_MILLION and OUTPUT_JPY_PER_MILLION for provider pricing. Unknown remote costs remain null. Local cost measures API spend only.
+
+## Locked synthetic results
+
+The [benchmark](evals/cases.json) contains 90 Japanese and 90 English questions split by topic into 60 development, 40 validation and 80 test cases. [Test results](reports/quality-test.json) compare the original BM25 retriever with workflow expansion on the same 40 documents. Recall averages the fraction of required document–quote pairs retrieved per answerable question. MRR uses the first matching passage in the top five.
+
+| Test metric | Original BM25 | Graph |
+|---|---:|---:|
+| Recall@5, 52 answerable | 74.04% | 100% |
+| Japanese Recall@5, 26 | 71.15% | 100% |
+| English Recall@5, 26 | 76.92% | 100% |
+| MRR@5 | 0.8558 | 0.9231 |
+| Retrieval time for 52 queries | 0.113 s | 0.204 s |
+
+The extractive route matched the complete expected evidence set on 52/52 answerable cases and refused 27/28 negatives. It answered one ambiguous English question incorrectly. All 67 claims were literal quotes. **66/67 matched the expected evidence** (98.51% faithfulness proxy). Literal citation alone cannot guarantee relevance. Offline p95 was 45 ms excluding HTTP, model generation and UI. No baseline generation metrics were collected.
+
+![Evaluation](docs/evaluation.png)
+
+### Why this retriever
+
+[Validation runs](reports/) used 28 answerable queries. Times include ranking and any lazy initialization inside the scoring loop. They exclude preprocessing such as building document vectors.
+
+| Strategy | Recall@5 | JA Recall@5 | MRR@5 | Seconds |
+|---|---:|---:|---:|---:|
+| BM25 | .6786 | .6786 | .7857 | .031 |
+| Rewrite | .6786 | .6786 | .7857 | .122 |
+| Sudachi | .6964 | .6786 | .7857 | 2.485 |
+| E5 dense | .9107 | .8214 | .8690 | 5.702 |
+| Hybrid fusion | .7857 | .6786 | .8155 | 4.312 |
+| Japanese cross-encoder | .7321 | .6786 | .8214 | 163.471 |
+| Workflow graph | 1.0000 | 1.0000 | .8929 | 1.326 |
+
+Fixed and semantic chunks each reached .6786 recall, section and sentence chunks each reached .6429. The graph won on this structured corpus. Repeated templates, explicit identifiers and domain-specific intent rules give it an advantage. Retest on unseen writing styles before deployment. Answers can mix languages.
+
+[Multilingual E5 small](https://huggingface.co/intfloat/multilingual-e5-small) and the [Japanese reranker](https://huggingface.co/hotchpotch/japanese-reranker-xsmall-v2) are MIT-licensed CPU options. The local [Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) judge (Apache 2.0, Q4_K_M via llama.cpp) passed 22 of [30 validation answers](reports/judge.json). In [three human spot checks](PROGRESS.md), it agreed twice and incorrectly failed a valid refusal. All human ratings were passes. This sample is too small for calibration. The judge is advisory. Hosted generation quality and latency remain unmeasured.
+
+![Evidence explorer](docs/evidence.png)
+
+## Reproduce
+
+Use Python 3.12 in a virtual environment. Point TEST_DATABASE_URL at a disposable pgvector database for database tests.
+
+```sh
+pip install -r requirements.txt
+python -m pytest -q
+python -m evals.quality --gate
+python -m evals.research lexical
+python -m evals.quality validation
+# Only for a frozen release
+python -m evals.quality test
+```
+
+CI checks tests, development Recall@5, MRR@5, exact answers, refusal accuracy, evidence support and Compose startup. Keep the locked cases unchanged. For optional experiments install requirements-research.txt and set EMBED_PATH and RERANK_PATH to local snapshots of the linked models. Run `python -m evals.research dense` and `python -m evals.research rerank`. For judge replay start a local compatible server, set LLM_BASE_URL and LLM_MODEL as above, then run `LLM_MAX_TOKENS=16 LLM_TIMEOUT=100 python -m evals.judge`. Experiments overwrite the corresponding reports. To refresh screenshots install Playwright and Chromium, start the keyless demo and run `python evals/browser.py`.
+
+[Demo and interview questions](docs/interview.md) · [Review screen](docs/grade.png) · [Performance](docs/performance.png)
+
+## 日本語概要
+
+日英の社内規程を検索し、根拠となる文書名と原文を回答に添えるシステムです。共通の申請番号で複数文書を結び、期限と例外承認者をまとめて検索できます。合成データのテストでは、日本語26問の Recall@5 が71.15%から100%に向上しました。実際の社内文書での精度は未検証です。APIキーなしでデモを実行できます。
