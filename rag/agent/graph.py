@@ -1,4 +1,5 @@
 """How the steps connect: plan -> retrieve -> answer -> verify, searching again when something is missing."""
+
 from functools import partial
 
 from langgraph.graph import END, START, StateGraph
@@ -14,13 +15,19 @@ def after_plan(state: State) -> str:
 
 
 def after_verify(state: State) -> str:
-    more = not state["claims"] and state["missing"].strip() and state["rounds"] < MAX_ROUNDS
+    more = state["missing"].strip() and state["rounds"] < MAX_ROUNDS
     return "search_again_step" if more else "finish_step"
 
 
 def build(store):
-    steps = {"plan": nodes.plan, "retrieve": partial(nodes.retrieve, store), "answer": nodes.answer,
-             "verify": nodes.verify, "search_again": nodes.search_again, "finish": nodes.finish}
+    steps = {
+        "plan": nodes.plan,
+        "retrieve": partial(nodes.retrieve, store),
+        "answer": nodes.answer,
+        "verify": nodes.verify,
+        "search_again": nodes.search_again,
+        "finish": nodes.finish,
+    }
     graph = StateGraph(State)
     for name, step in steps.items():
         graph.add_node(f"{name}_step", step)  # node names can't match state keys

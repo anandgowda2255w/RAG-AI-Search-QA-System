@@ -1,0 +1,46 @@
+{
+  "original": {
+    "n": 28,
+    "recall5": 0.6786,
+    "mrr5": 0.7857,
+    "ja": {
+      "n": 14,
+      "recall5": 0.6786,
+      "mrr5": 0.7857
+    },
+    "en": {
+      "n": 14,
+      "recall5": 0.6786,
+      "mrr5": 0.7857
+    },
+    "seconds": 0.038
+  },
+  "graph": {
+    "n": 28,
+    "recall5": 1.0,
+    "mrr5": 0.8929,
+    "ja": {
+      "n": 14,
+      "recall5": 1.0,
+      "mrr5": 0.8929
+    },
+    "en": {
+      "n": 14,
+      "recall5": 1.0,
+      "mrr5": 0.8929
+    },
+    "seconds": 0.117
+  },
+  "n": 40,
+  "negative": 12,
+  "correct_answers": 28,
+  "refused": 12,
+  "false_refusals": 0,
+  "claims": 34,
+  "quoted": 34,
+  "supported": 34,
+  "refusal_accuracy": 1.0,
+  "faithfulness_proxy": 1.0,
+  "p95_ms": 7.831080999949336,
+  "errors": []
+}

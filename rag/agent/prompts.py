@@ -1,7 +1,9 @@
 """Everything the models are told."""
 
-NOT_FOUND = {"en": "I couldn't find this in your documents.",
-             "ja": "アップロードされた文書の中に、該当する情報が見つかりませんでした。"}
+NOT_FOUND = {
+    "en": "I couldn't find this in your documents.",
+    "ja": "アップロードされた文書の中に、該当する情報が見つかりませんでした。",
+}
 PLAN = """You plan searches over a document collection. Rewrite the latest question so it makes sense on its own, \
 then write 1 to 3 short search queries for it. Split a question with several parts. Keep the question's language.
 Reply with JSON: {"question": "...", "queries": ["..."]}"""

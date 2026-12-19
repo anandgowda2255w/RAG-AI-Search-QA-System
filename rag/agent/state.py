@@ -1,4 +1,5 @@
 """What the agent knows while it works."""
+
 from typing import TypedDict
 
 from ..ingestion.chunk import Chunk

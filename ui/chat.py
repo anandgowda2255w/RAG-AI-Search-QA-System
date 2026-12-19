@@ -1,6 +1,6 @@
 import streamlit as st
 
-from rag import agent
+from rag import service as agent, demo
 from rag.agent.state import State
 from rag.models.client import LLMError
 
@@ -14,7 +14,9 @@ def describe(step: str, state: State) -> str | None:
             return "Planned searches: " + " · ".join(state["queries"])
         case "retrieve":
             hidden = f", hid {state['hidden']} suspicious" if state["hidden"] else ""
-            return f"Searched and reranked, kept {len(state['sources'])} passages{hidden}"
+            return (
+                f"Searched and reranked, kept {len(state['sources'])} passages{hidden}"
+            )
         case "answer":
             return f"Drafted {len(state['draft'])} claims"
         case "verify":
@@ -36,13 +38,18 @@ def ask(store, question: str, history: list[tuple[str, str]]) -> State | None:
             st.error(f"{e} Add a free API key to .env, or start Ollama.")
             return None
         provider = state.get("provider")
-        status.update(label=f"Answered by {provider}" if state.get("claims") else "Done", state="complete")
+        status.update(
+            label=f"Answered by {provider}" if state.get("claims") else "Done",
+            state="complete",
+        )
     return state
 
 
 def render(store) -> None:
     st.title("Ask your documents")
-    st.caption("Every statement is checked against a quote from your files. If no answer passes the checks, you'll be told.")
+    st.caption(
+        "Search Japanese and English policies. Inspect source quotes before taking action."
+    )
 
     turns = st.session_state.setdefault("turns", [])
     for question, state in turns:
@@ -50,7 +57,18 @@ def render(store) -> None:
         with st.chat_message("assistant"):
             show_answer(store, state)
 
-    if question := st.chat_input("Ask a question in English or Japanese"):
+    selected = None
+    if isinstance(store, demo.Demo):
+        st.caption(
+            "Only the bundled fictional questions can reach your configured API. Other inputs use local search."
+        )
+        selected = st.selectbox("Try a question · 質問例", demo.questions(), index=0)
+        if not st.button("Ask sample", type="primary"):
+            selected = None
+        if st.sidebar.button("Clear chat"):
+            turns.clear()
+            st.rerun()
+    if question := (st.chat_input("Ask a question in English or Japanese") or selected):
         st.chat_message("user").text(question)
         with st.chat_message("assistant"):
             state = ask(store, question, [(q, s["answer"]) for q, s in turns])

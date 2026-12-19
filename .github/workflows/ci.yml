@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [main, feature/enterprise-agentic-rag]
   pull_request:
 
 permissions:
@@ -25,4 +25,8 @@ jobs:
       - run: pytest
         env:
           TEST_DATABASE_URL: postgresql://postgres:rag@localhost:5432/postgres
-      - run: docker build -t grounded-rag .
+      - run: python -m evals.quality --gate
+      - run: docker compose up --build -d --wait --wait-timeout 120
+      - run: curl -fsS http://localhost:8001/health
+      - run: docker compose down
+        if: always()

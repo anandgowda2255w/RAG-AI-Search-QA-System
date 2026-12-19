@@ -1,26 +1,41 @@
 """REST API. Start it with: uvicorn api.main:app"""
+
 from functools import lru_cache
 
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi import Depends, FastAPI, HTTPException, UploadFile
 from pydantic import BaseModel
 
-from rag import agent
+from rag import service as agent, demo
 from rag.ingestion.loader import add_file
 from rag.models.client import LLMError
 from rag.storage import open_store
 
 from rag.workspaces import workspace_for
 
+public_store = demo.Demo()
 app = FastAPI(title="Grounded RAG")
 workspace_store = lru_cache(maxsize=128)(open_store)
 
 
-def library(credentials: HTTPAuthorizationCredentials | None = Depends(HTTPBearer(auto_error=False))):
+def library(
+    credentials: HTTPAuthorizationCredentials | None = Depends(
+        HTTPBearer(auto_error=False)
+    ),
+):
+    if not credentials and demo.enabled():
+        return public_store
     workspace = workspace_for(credentials.credentials if credentials else "")
     if not workspace:
-        raise HTTPException(401, "Library access key required", headers={"WWW-Authenticate": "Bearer"})
+        raise HTTPException(
+            401, "Library access key required", headers={"WWW-Authenticate": "Bearer"}
+        )
     return workspace_store(workspace)
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "demo": demo.enabled()}
 
 
 class Question(BaseModel):
@@ -35,6 +50,8 @@ def list_documents(store=Depends(library)) -> list[dict]:
 
 @app.post("/documents", status_code=201)
 def add_document(file: UploadFile, store=Depends(library)) -> dict:
+    if isinstance(store, demo.Demo):
+        raise HTTPException(403, "Read-only demo")
     try:
         count, warnings = add_file(store, file.filename or "upload", file.file.read())
     except ValueError as e:
@@ -44,6 +61,8 @@ def add_document(file: UploadFile, store=Depends(library)) -> dict:
 
 @app.delete("/documents/{name}", status_code=204)
 def delete_document(name: str, store=Depends(library)) -> None:
+    if isinstance(store, demo.Demo):
+        raise HTTPException(403, "Read-only demo")
     store.delete(name)
 
 
@@ -56,7 +75,15 @@ def ask(body: Question, store=Depends(library)) -> dict:
     except LLMError as e:
         raise HTTPException(503, str(e))
     return {
+        "trace": state.get("trace"),
         "answer": state["answer"],
-        "claims": [{"text": c["text"], "quote": c["quote"], "document": c["source"].document,
-                    "page": c["source"].page} for c in state.get("claims", [])],
+        "claims": [
+            {
+                "text": c["text"],
+                "quote": c["quote"],
+                "document": c["source"].document,
+                "page": c["source"].page,
+            }
+            for c in state.get("claims", [])
+        ],
     }
