@@ -1,11 +1,12 @@
 x-runtime: &runtime
   build: .
+  restart: unless-stopped
   image: grounded-rag:local
   env_file:
     - path: .env
       required: false
   environment:
-    DATABASE_URL: postgresql://postgres:rag@db:5432/rag
+    DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-rag}@db:5432/rag
     OLLAMA_URL: http://host.docker.internal:11434
     RAG_DEMO: "1"
   extra_hosts: ["host.docker.internal:host-gateway"]
@@ -14,8 +15,9 @@ x-runtime: &runtime
 services:
   db:
     image: pgvector/pgvector:pg17
+    restart: unless-stopped
     environment:
-      POSTGRES_PASSWORD: rag
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-rag}
       POSTGRES_DB: rag
     volumes: [db:/var/lib/postgresql/data]
     healthcheck:

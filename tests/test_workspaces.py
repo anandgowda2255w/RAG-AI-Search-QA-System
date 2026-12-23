@@ -6,6 +6,9 @@ from fastapi.testclient import TestClient
 
 from api import main
 from rag.ingestion.chunk import Chunk
+from rag.workspaces import digest
+
+KEY_A, KEY_B = "a" * 32, "b" * 32
 
 
 @pytest.mark.parametrize("backend", ["sqlite", "postgres"])
@@ -17,13 +20,13 @@ def test_api_isolates_libraries(monkeypatch, tmp_path, backend):
     monkeypatch.setenv("RAG_DB", str(tmp_path / "original.db"))
     import json
     suffix = uuid4().hex
-    monkeypatch.setenv("RAG_WORKSPACES", json.dumps({"a" + suffix: "key-a", "b" + suffix: "key-b"}))
+    monkeypatch.setenv("RAG_WORKSPACES", json.dumps({"a" + suffix: KEY_A, "b" + suffix: digest(KEY_B)}))
     main.workspace_store.cache_clear()
     if backend == "sqlite":
         main.open_store().add("old.txt", [Chunk("old")], None, "")
     client = TestClient(main.app)
-    a = {"Authorization": "Bearer key-a"}
-    b = {"Authorization": "Bearer key-b"}
+    a = {"Authorization": "Bearer " + KEY_A}
+    b = {"Authorization": "Bearer " + KEY_B}
 
     def ingest(store, name, data):
         store.add(name, [Chunk(data.decode())], None, "")

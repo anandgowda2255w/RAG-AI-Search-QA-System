@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 
 import streamlit as st
@@ -13,8 +14,11 @@ def add(store, files: list[tuple[str, bytes]]) -> None:
         with st.spinner(f"Reading {name}…"):
             try:
                 count, warnings = add_file(store, name, data)
-            except Exception as e:  # a broken file shouldn't stop the others
-                count, warnings = 0, [f"{name}: {e}"]
+            except ValueError as e:
+                count, warnings = 0, [str(e)]
+            except Exception:  # a broken file shouldn't stop the others
+                logging.getLogger(__name__).exception("upload failed")
+                count, warnings = 0, [f"{name}: this file couldn't be added"]
         if count:
             st.toast(f"Added {name}", icon="✅")
         for warning in warnings:

@@ -1,5 +1,6 @@
 """Refuse questions and passages that try to change how the assistant works."""
 import re
+import unicodedata
 
 MAX_QUESTION = 2000
 INJECTION = re.compile(
@@ -22,4 +23,7 @@ def check_question(text: str) -> str | None:
 
 
 def is_injection(text: str) -> bool:
-    return bool(INJECTION.search(text))
+    """A first filter only: patterns miss rewordings. Quote checking is what keeps answers tied to the documents."""
+    # full-width letters and invisible characters are the cheapest ways round a pattern
+    plain = "".join(c for c in unicodedata.normalize("NFKC", text) if unicodedata.category(c) != "Cf")
+    return bool(INJECTION.search(plain))

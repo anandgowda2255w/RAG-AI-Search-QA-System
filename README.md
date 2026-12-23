@@ -19,7 +19,9 @@ curl -fsS http://localhost:8001/ask -H 'Content-Type: application/json' \
   -d '{"question":"育児休業の提出期限と例外の承認者は？"}'
 ```
 
-For private libraries, copy `.env.example` to `.env`, set `RAG_WORKSPACES='{"team":"replace-with-a-long-random-secret"}'` and recreate the services with `docker compose up -d --force-recreate`. This disables public demo access. Use the library secret in the UI or as an HTTP Bearer token. Upload via POST /documents, list via GET /documents and remove via DELETE /documents/{name}. Keep the PostgreSQL volume private. The Compose credentials and loopback ports are for local development.
+For private libraries, copy `.env.example` to `.env`, run `docker compose run --rm --no-deps api python -m rag.workspaces team`, put the line it prints in `.env` together with your own `POSTGRES_PASSWORD`, and recreate the services with `docker compose up -d --force-recreate`. This disables public demo access. Give the printed key to the users of that library; `.env` holds only its hash. Use the key in the UI or as an HTTP Bearer token. Upload via POST /documents, list via GET /documents and remove via DELETE /documents/{name}. Keep the PostgreSQL volume private. The default Compose password and loopback ports are for local use.
+
+**Before real use:** put an HTTPS proxy in front of both ports and back up the database volume. The API accepts files up to 25 MB, 1,000 PDF pages and 60 requests a minute per library. A key belongs to a library, not a person: everyone holding it can add and delete documents, and the system cannot tell them apart. To remove someone, issue a new key. The prompt-injection filter is pattern based and will miss some wording, so only upload documents you trust.
 
 ## One key for generation
 
