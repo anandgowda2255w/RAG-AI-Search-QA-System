@@ -113,7 +113,13 @@ def ask(body: Question, store=Depends(library)) -> dict:
                 "quote": c["quote"],
                 "document": c["source"].document,
                 "page": c["source"].page,
+                "section": c.get("section"),
+                "effective": c.get("effective"),
+                "relevance": c.get("relevance"),
             }
             for c in state.get("claims", [])
         ],
+        # Parts of the question the documents don't answer, and older versions that were left out
+        "unsupported": state.get("unsupported", []),
+        "superseded": state.get("superseded", []),
     }

@@ -46,11 +46,22 @@ def show_answer(store, state: State) -> None:
     )
     st.markdown(f'<div class="answer">{body}</div>', unsafe_allow_html=True)
 
+    for part in state.get("unsupported", []):
+        st.text(f"Not found in the documents · 記載なし: {part}")
+    for old in state.get("superseded", []):
+        st.text(f"Older version not used · 旧版: {old['document']} ({old['effective']})")
+
     for source in sources:
         with st.expander(f"{number[source.id]}. {source.document}, page {source.page}"):
             if image := store.image(source.id):
                 st.image(image)
-            quotes = [c["quote"] for c in claims if c["source"].id == source.id]
+            quoted = [c for c in claims if c["source"].id == source.id]
+            quotes = [c["quote"] for c in quoted]
+            for c in quoted:
+                facts = [c.get("section"), c.get("effective") and f"in force since {c['effective']}",
+                         c.get("relevance") and f"relevance score {c['relevance']:.2f}"]
+                if any(facts):
+                    st.text(" · ".join(f for f in facts if f))
             st.markdown(
                 f'<div class="passage">{highlight(source.text, quotes)}</div>',
                 unsafe_allow_html=True,

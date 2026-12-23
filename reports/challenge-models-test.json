@@ -1,0 +1,42 @@
+{
+ "n": 50,
+ "answerable": 39,
+ "negative": 11,
+ "answer_accuracy": 0.7949,
+ "wrong_answer_rate": 0.08,
+ "refusal_accuracy": 0.9091,
+ "false_refusal_rate": 0.1282,
+ "citation_precision": 0.8919,
+ "document_recall5": 0.8718,
+ "document_mrr5": 0.8718,
+ "languages": {
+  "en": 0.7895,
+  "ja": 0.8
+ },
+ "categories": {
+  "absent": "8/9",
+  "ambiguous": "1/1",
+  "cross": "5/10",
+  "fact": "9/9",
+  "injection": "1/1",
+  "multi": "2/2",
+  "number": "4/5",
+  "paraphrase": "3/5",
+  "partial": "2/2",
+  "similar": "4/4",
+  "version": "2/2"
+ },
+ "p50_ms": 134.89,
+ "p95_ms": 190.33,
+ "failures": {
+  "test-parental-047": "wrong",
+  "test-parental-048": "wrong",
+  "test-commute-051": "wrong",
+  "test-commute-054": "missed",
+  "test-travel-059": "missed",
+  "test-incident-070": "missed",
+  "test-laptop-078": "missed",
+  "test-referral-088": "missed",
+  "test-referral-089": "wrong"
+ }
+}

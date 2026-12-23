@@ -1,0 +1,20 @@
+{
+ "note": "Written by python -m evals.calibrate from development questions only",
+ "features": [
+  "bias",
+  "cross",
+  "dense",
+  "other_language",
+  "cross_lead",
+  "dense_lead"
+ ],
+ "weights": [
+  0.3152,
+  -0.0564,
+  1.81,
+  0.366,
+  7.464,
+  3.8325
+ ],
+ "threshold": 0.85
+}

@@ -1,0 +1,5 @@
+# Optional: answers by meaning on the CPU, without sending anything away. Then: python -m rag.models.local
+-r requirements.txt
+onnxruntime==1.32.0
+tokenizers==0.23.3
+huggingface_hub==2.8.0

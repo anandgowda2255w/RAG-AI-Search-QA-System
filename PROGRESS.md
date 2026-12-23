@@ -8,3 +8,6 @@ Dashboard, browser smoke test, locked synthetic evaluation and 30 local judge de
 
 ## Checkpoint 5
 Reproducible README, screenshots, interview guide and Compose API citation assertion. Local Docker hit a disk limit. Use the final GitHub Actions run for full-stack verification. No paid APIs used.
+
+## Checkpoint 6
+Challenge set of 95 questions on 21 policies without workflow numbers, locked before any change. The released version answered 11 of 39 held-out questions. Question parts, document versions, a two-model evidence search with a six-weight relevance score and a near-miss check raise that to 31 of 39, with 4 wrong answers in 50 (3 before). `rag/models/local.py` had never been committed because `.gitignore` excluded every folder called models; it is now part of the repository and uses ONNX Runtime instead of PyTorch.

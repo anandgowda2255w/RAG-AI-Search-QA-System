@@ -66,6 +66,46 @@ def words(text: str) -> frozenset[str]:
     return frozenset(found)
 
 
+def other_kind(question: str, sentence: str, around: str = "") -> tuple[str, str] | None:
+    """The phrases asked and said when they name one thing with two qualifiers, such as parental and annual leave.
+
+    To an embedding those are close. To the person asking they are different policies. ``around`` is the heading,
+    which may carry the qualifier when the sentence only says "the leave".
+    """
+    known = words(f"{around} {sentence}")
+    said = pairs(sentence)
+    for qualifier, thing, phrase in pairs(question):
+        if qualifier in known:
+            continue
+        for other, same, said_phrase in said:
+            if same == thing:
+                return phrase, said_phrase
+    # Four characters are usually two words in Japanese: 介護休業 is nursing-care leave, 育児休業 childcare leave
+    text = unicodedata.normalize("NFKC", f"{around} {sentence}")
+    for run in re.findall(f"[{CJK}]+", unicodedata.normalize("NFKC", question)):
+        if len(run) != 4 or JA_NOISE.search(run) or run[:2] in text:
+            continue
+        other = re.search(f"([{CJK}]{{2}}|日帰り|宿泊を伴う){run[2:]}", sentence)
+        if other and not JA_NOISE.search(other[1]):
+            return run, other[0]
+    return None
+
+
+def pairs(text: str) -> list[tuple[str, str, str]]:
+    """(stem, stem, phrase) for neighbouring English words that both carry meaning. Punctuation separates them."""
+    text = unicodedata.normalize("NFKC", text).lower()
+    for old, new in SAME.items():
+        text = text.replace(old, new)
+    found = re.findall(r"[a-z0-9]+|[^\sa-z0-9]", text)
+    result = []
+    for first, second in zip(found, found[1:]):
+        a, b = stem(first), stem(second)
+        if first[0].isascii() and first[0].isalnum() and second[0].isascii() and second[0].isalnum():
+            if a not in IGNORED and b not in IGNORED:
+                result.append((a, b, f"{first} {second}"))
+    return result
+
+
 def heading(line: str) -> bool:
     return line.lstrip().startswith("#")
 

@@ -8,7 +8,11 @@ from .client import LLMError, post
 
 
 def embed_model():
-    return env("EMBEDDING_MODEL", env("EMBED_MODEL", "bge-m3"))
+    """The configured model, else the bundled local one when it is downloaded, else Ollama's."""
+    from . import local
+
+    default = local.MODELS["embed"]["repo"] if local.installed("embed") else "bge-m3"
+    return env("EMBEDDING_MODEL", env("EMBED_MODEL", default))
 
 
 def embed(texts, model, query=False):
@@ -48,5 +52,6 @@ def embed(texts, model, query=False):
         ImportError,
         OSError,
         RuntimeError,
+        AttributeError,
     ) as exc:
         raise LLMError("Local embeddings unavailable") from exc

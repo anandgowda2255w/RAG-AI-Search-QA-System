@@ -92,6 +92,17 @@ def names(client):
     return [d["name"] for d in client.get("/documents").json()]
 
 
+def test_the_api_explains_an_answer(client):
+    for name, day, limit in (("old.md", "1 April 2023", 30), ("new.md", "1 April 2025", 14)):
+        text = f"# Expenses\nEffective {day}.\nThe expense deadline: submit within {limit} days."
+        assert upload(client, name, text).status_code == 201
+    question = "What is the expense deadline and who is the company astronaut?"
+    reply = client.post("/ask", json={"question": question}).json()
+    assert [(c["document"], c["effective"]) for c in reply["claims"]] == [("new.md", "2025-04-01")]
+    assert reply["superseded"] == [{"document": "old.md", "effective": "2023-04-01"}]
+    assert reply["unsupported"] == ["who is the company astronaut?"]
+
+
 def test_long_names_are_refused_instead_of_shortened(client):
     for first in "AB":
         assert upload(client, first + "x" * 196 + ".txt", first).status_code == 400

@@ -18,6 +18,14 @@ def fake_embed(texts, model, query=False):
     return vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
 
 
+@pytest.fixture(autouse=True)
+def evidence_mode(monkeypatch):
+    """Word rules only, so results don't depend on what is downloaded. RAG_TEST_MODELS=1 runs everything with them."""
+    if os.getenv("RAG_TEST_MODELS") != "1":
+        monkeypatch.setenv("EVIDENCE_MODE", "rules")
+        monkeypatch.setenv("EMBEDDING_MODEL", "bge-m3")
+
+
 @pytest.fixture(params=["sqlite", "postgres"])
 def store(request, tmp_path, monkeypatch):
     monkeypatch.setattr(embeddings, "embed", fake_embed)

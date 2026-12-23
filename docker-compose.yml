@@ -1,5 +1,8 @@
 x-runtime: &runtime
-  build: .
+  build:
+    context: .
+    args:
+      LOCAL_MODELS: ${LOCAL_MODELS:-0}
   restart: unless-stopped
   image: grounded-rag:local
   env_file:

@@ -1,0 +1,53 @@
+{
+ "n": 45,
+ "answerable": 34,
+ "negative": 11,
+ "answer_accuracy": 0.4118,
+ "wrong_answer_rate": 0.0,
+ "refusal_accuracy": 1.0,
+ "false_refusal_rate": 0.5882,
+ "citation_precision": 1.0,
+ "document_recall5": 0.7059,
+ "document_mrr5": 0.6716,
+ "languages": {
+  "en": 0.45,
+  "ja": 0.3571
+ },
+ "categories": {
+  "absent": "7/7",
+  "ambiguous": "2/2",
+  "cross": "0/8",
+  "fact": "4/7",
+  "injection": "2/2",
+  "multi": "1/2",
+  "number": "3/3",
+  "paraphrase": "1/6",
+  "partial": "2/2",
+  "similar": "1/4",
+  "version": "2/2"
+ },
+ "p50_ms": 1.84,
+ "p95_ms": 3.05,
+ "failures": {
+  "dev-sick-000": "missed",
+  "dev-sick-001": "missed",
+  "dev-sick-003": "missed",
+  "dev-keicho-006": "missed",
+  "dev-keicho-007": "missed",
+  "dev-keicho-008": "missed",
+  "dev-keicho-009": "missed",
+  "dev-expenses-013": "missed",
+  "dev-expenses-014": "missed",
+  "dev-remote-018": "missed",
+  "dev-remote-019": "missed",
+  "dev-remote-020": "missed",
+  "dev-parking-023": "missed",
+  "dev-parking-024": "missed",
+  "dev-security-029": "missed",
+  "dev-training-033": "missed",
+  "dev-training-034": "missed",
+  "dev-training-035": "missed",
+  "dev-health-039": "missed",
+  "dev-wifi-042": "missed"
+ }
+}

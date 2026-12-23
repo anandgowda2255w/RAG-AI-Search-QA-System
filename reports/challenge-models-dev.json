@@ -1,0 +1,40 @@
+{
+ "n": 45,
+ "answerable": 34,
+ "negative": 11,
+ "answer_accuracy": 0.7941,
+ "wrong_answer_rate": 0.0,
+ "refusal_accuracy": 1.0,
+ "false_refusal_rate": 0.2059,
+ "citation_precision": 1.0,
+ "document_recall5": 0.8824,
+ "document_mrr5": 0.8627,
+ "languages": {
+  "en": 0.8,
+  "ja": 0.7857
+ },
+ "categories": {
+  "absent": "7/7",
+  "ambiguous": "2/2",
+  "cross": "5/8",
+  "fact": "6/7",
+  "injection": "2/2",
+  "multi": "2/2",
+  "number": "3/3",
+  "paraphrase": "3/6",
+  "partial": "2/2",
+  "similar": "4/4",
+  "version": "2/2"
+ },
+ "p50_ms": 142.83,
+ "p95_ms": 204.37,
+ "failures": {
+  "dev-keicho-006": "missed",
+  "dev-keicho-009": "missed",
+  "dev-expenses-014": "missed",
+  "dev-remote-020": "missed",
+  "dev-training-033": "missed",
+  "dev-health-039": "missed",
+  "dev-wifi-042": "missed"
+ }
+}

@@ -8,4 +8,4 @@ data/
 !.env.example
 *.gguf
 *.safetensors
-models/
+/models/

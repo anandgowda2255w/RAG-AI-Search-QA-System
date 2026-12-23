@@ -5,6 +5,7 @@ from pathlib import Path
 import streamlit as st
 from rag import service
 from rag.demo import Demo
+from rag.retrieval.extract import use_models
 from rag.retrieval.strategies import edges
 from rag.models.providers import providers
 from rag.models.client import local
@@ -14,7 +15,7 @@ reports = Path(__file__).resolve().parents[1] / "reports"
 
 def read(name):
     p = reports / (name + ".json")
-    return json.loads(p.read_text()) if p.exists() else None
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
 
 
 def agreement(pairs):
@@ -66,6 +67,22 @@ def quality():
     st.write(
         f"{data['supported']} of {data['claims']} returned quotes matched the annotated evidence. This measures exact evidence agreement, not semantic entailment."
     )
+    st.subheader("Ordinary policies without workflow numbers")
+    rows = []
+    for label, name in (("Before", "baseline"), ("Word rules", "rules"), ("Word rules + local models", "models")):
+        if r := read(f"challenge-{name}-test"):
+            rows.append(
+                {
+                    "Version": label,
+                    "Correct answers": f"{r['answer_accuracy']:.0%}",
+                    "Wrong answers": f"{r['wrong_answer_rate']:.0%}",
+                    "Correct refusals": f"{r['refusal_accuracy']:.0%}",
+                    "Needless refusals": f"{r['false_refusal_rate']:.0%}",
+                    "Median ms": r["p50_ms"],
+                }
+            )
+    st.dataframe(rows, hide_index=True)
+    st.caption("50 held-out fictional questions, 39 of them answerable. Written before the search was changed.")
     st.subheader("Validation experiments")
     rows = []
     for name in "bm25 fixed section sentence semantic sudachi fusion rewrite dense hybrid crossencoder graph".split():
@@ -197,6 +214,10 @@ def navigation(store):
                 for p in providers()
             ],
             hide_index=True,
+        )
+        st.write(
+            "Local meaning search: "
+            + ("on" if use_models() else "off. Install requirements-local.txt and run python -m rag.models.local")
         )
         st.info(
             "Private uploads stay local. Extractive answers use original sentences without a generation call."

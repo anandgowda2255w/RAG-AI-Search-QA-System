@@ -22,3 +22,10 @@
 8. **How do you resist prompt injection?** The service checks questions and passages, limits remote inputs and verifies generated claims. Pattern checks can miss attacks, so I keep the demo read-only.
 9. **How do you avoid stale cached answers?** Cache keys include the workspace and a hash of the passages. Updating a document changes the key. Conversations with history bypass reuse.
 10. **What happens during an outage?** Provider calls have bounded retries and the service can return extractive evidence. Missing evidence should trigger refusal. Traces distinguish failures from normal retrieval.
+
+## The local-model upgrade
+
+11. **Your benchmark said 100%. Why change anything?** It used templates and workflow numbers. I wrote ordinary policies and locked the questions first. The app answered only 11 of 39.
+12. **Why not only embeddings?** They put the right sentence first for 29 of 34 development questions, but always return something. Knowing when nothing fits needed a second model, the gap to the runner-up and a threshold.
+13. **What went wrong on the way?** With the models on, parental leave was answered with annual leave again. My regression tests caught it, and I added a check for the same thing with another qualifier.
+14. **What did it cost?** About 135 ms per question instead of 3, 270 MB of models, and one more wrong answer in 50. The rules-only mode is still there.
