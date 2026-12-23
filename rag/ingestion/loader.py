@@ -9,6 +9,7 @@ from pypdf import PdfReader
 from ..guardrails.redaction import redact
 from ..models import embeddings
 from ..models.client import LLMError
+from ..storage.exists import DocumentExists
 from .chunk import Chunk
 from .images import read_image
 from ..config import env
@@ -101,8 +102,19 @@ def load(name: str, data: bytes) -> tuple[list[Chunk], list[str]]:
     return chunks, warnings
 
 
-def add_file(store, name: str, data: bytes) -> tuple[int, list[str]]:
-    """Read, embed and save a file. Returns (number of chunks, warnings)."""
+MAX_NAME = 200
+
+
+def add_file(store, name: str, data: bytes, replace: bool = False) -> tuple[int, list[str]]:
+    """Read, embed and save a file. Returns (number of chunks, warnings).
+
+    A document with the same name is only replaced when asked to, and only once the new file
+    has been read.
+    """
+    if not name.strip() or len(name) > MAX_NAME:
+        raise ValueError(f"File names can have up to {MAX_NAME} characters")
+    if not replace and any(name == existing for existing, _ in store.documents()):
+        raise DocumentExists(name)  # before the slow part; the store checks again
     chunks, warnings = load(name, data)
     if not chunks:
         return 0, warnings + [f"{name}: no readable text was found"]
@@ -111,5 +123,5 @@ def add_file(store, name: str, data: bytes) -> tuple[int, list[str]]:
         vectors = embeddings.embed([c.text for c in chunks], model)
     except LLMError as e:
         warnings.append(f"{name}: added with keyword search only. {e}")
-    store.add(name, chunks, vectors, model)
+    store.add(name, chunks, vectors, model, replace)
     return len(chunks), warnings

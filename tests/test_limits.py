@@ -105,7 +105,7 @@ def test_text_is_bounded_and_storable(monkeypatch):
 
 def test_paths_in_file_names_are_dropped(client, monkeypatch):
     names = []
-    monkeypatch.setattr(main, "add_file", lambda store, name, data: (names.append(name) or 1, []))
+    monkeypatch.setattr(main, "add_file", lambda store, name, data, replace: (names.append(name) or 1, []))
     client.post("/documents", headers=AUTH, files={"file": ("a/b\\c.txt", b"x")})
     assert names == ["c.txt"]
 

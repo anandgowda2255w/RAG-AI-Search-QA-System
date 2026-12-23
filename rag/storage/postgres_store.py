@@ -6,6 +6,7 @@ from pgvector.psycopg import register_vector
 
 from ..config import DIMENSIONS
 from ..ingestion.chunk import Chunk
+from .exists import DocumentExists
 
 
 class PostgresStore:
@@ -34,10 +35,17 @@ class PostgresStore:
             cursor = db.execute(sql, args)
             return cursor.fetchall() if cursor.description else []
 
-    def add(self, document: str, chunks: list[Chunk], vectors: np.ndarray | None, model: str) -> None:
+    def add(self, document: str, chunks: list[Chunk], vectors: np.ndarray | None, model: str,
+            replace: bool = True) -> None:
         rows = [(document, c.page, c.text, c.image, None if vectors is None else model,
                  None if vectors is None else vectors[i]) for i, c in enumerate(chunks)]
         with self._connect() as db, db.cursor() as cursor:
+            # Until the commit, nobody else can add the same name to this library
+            cursor.execute("SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':' || %s, 0))",
+                           (document,))
+            if not replace and cursor.execute("SELECT 1 FROM chunks WHERE document = %s LIMIT 1",
+                                              (document,)).fetchone():
+                raise DocumentExists(document)
             cursor.execute("DELETE FROM chunks WHERE document = %s", (document,))
             cursor.executemany("INSERT INTO chunks (document, page, text, image, model, embedding) "
                                "VALUES (%s, %s, %s, %s, %s, %s)", rows)

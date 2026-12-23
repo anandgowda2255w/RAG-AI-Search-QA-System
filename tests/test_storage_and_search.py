@@ -1,5 +1,6 @@
 import io
 
+import pytest
 from PIL import Image
 
 from rag.ingestion.loader import add_file
@@ -25,7 +26,10 @@ def test_search_finds_english_and_japanese(store):
 
 def test_adding_again_replaces_and_delete_removes(store):
     add_file(store, "a.txt", b"old text")
-    add_file(store, "a.txt", b"new text")
+    with pytest.raises(ValueError):
+        add_file(store, "a.txt", b"new text")
+    assert [c.text for c in store.chunks()] == ["old text"]
+    add_file(store, "a.txt", b"new text", replace=True)
     assert [c.text for c in store.chunks()] == ["new text"]
     store.delete("a.txt")
     assert store.documents() == []

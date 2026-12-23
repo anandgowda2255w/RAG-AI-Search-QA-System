@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 
 from ..ingestion.chunk import Chunk
+from .exists import DocumentExists
 
 
 class SQLiteStore:
@@ -20,11 +21,15 @@ class SQLiteStore:
         with closing(sqlite3.connect(self.path)) as db, db:
             return db.execute(sql, args).fetchall()
 
-    def add(self, document: str, chunks: list[Chunk], vectors: np.ndarray | None, model: str) -> None:
-        """Save a document, replacing an earlier version with the same name."""
+    def add(self, document: str, chunks: list[Chunk], vectors: np.ndarray | None, model: str,
+            replace: bool = True) -> None:
+        """Save a document, replacing an earlier version with the same name unless told not to."""
         rows = [(document, c.page, c.text, c.image, None if vectors is None else model,
                  None if vectors is None else vectors[i].tobytes()) for i, c in enumerate(chunks)]
         with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("BEGIN IMMEDIATE")  # nobody adds the same name between the check and the save
+            if not replace and db.execute("SELECT 1 FROM chunks WHERE document = ?", (document,)).fetchone():
+                raise DocumentExists(document)
             db.execute("DELETE FROM chunks WHERE document = ?", (document,))
             db.executemany("INSERT INTO chunks (document, page, text, image, model, embedding) "
                            "VALUES (?, ?, ?, ?, ?, ?)", rows)

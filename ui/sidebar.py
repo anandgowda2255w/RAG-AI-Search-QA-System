@@ -9,11 +9,11 @@ from rag.models.providers import providers
 SAMPLES = Path(__file__).parent.parent / "samples"
 
 
-def add(store, files: list[tuple[str, bytes]]) -> None:
+def add(store, files: list[tuple[str, bytes]], replace: bool = False) -> None:
     for name, data in files:
         with st.spinner(f"Reading {name}…"):
             try:
-                count, warnings = add_file(store, name, data)
+                count, warnings = add_file(store, name, data, replace)
             except ValueError as e:
                 count, warnings = 0, [str(e)]
             except Exception:  # a broken file shouldn't stop the others
@@ -30,8 +30,9 @@ def render(store) -> None:
         st.header("Documents")
         with st.form("upload", clear_on_submit=True, border=False):
             files = st.file_uploader("PDFs, text or images", type=FILE_TYPES, accept_multiple_files=True)
+            replace = st.checkbox("Replace documents with the same name")
             if st.form_submit_button("Add to library", type="primary", width="stretch") and files:
-                add(store, [(f.name, f.getvalue()) for f in files])
+                add(store, [(f.name, f.getvalue()) for f in files], replace)
 
         documents = store.documents()
         samples = st.empty()

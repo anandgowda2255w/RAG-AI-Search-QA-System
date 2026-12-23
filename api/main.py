@@ -13,6 +13,7 @@ from rag import service as agent, demo
 from rag.ingestion.loader import add_file
 from rag.models.client import LLMError
 from rag.storage import open_store
+from rag.storage.exists import DocumentExists
 
 from rag.config import env
 from rag.workspaces import configured, workspace_for
@@ -70,16 +71,19 @@ def list_documents(store=Depends(library)) -> list[dict]:
 
 
 @app.post("/documents", status_code=201)
-def add_document(file: UploadFile, store=Depends(library)) -> dict:
+def add_document(file: UploadFile, replace: bool = False, store=Depends(library)) -> dict:
+    """409 when the name is taken. Send ?replace=true to put a new version in its place."""
     if isinstance(store, demo.Demo):
         raise HTTPException(403, "Read-only demo")
     try:
         # the last part only: a name with a slash could never be deleted through its URL
-        name = PurePath((file.filename or "").replace("\\", "/")).name[-200:] or "upload"
+        name = PurePath((file.filename or "").replace("\\", "/")).name or "upload"
         data = file.file.read(max_upload() + 1)
         if len(data) > max_upload():
             raise HTTPException(413, f"Files can be up to {env('MAX_UPLOAD_MB', '25')} MB")
-        count, warnings = add_file(store, name, data)
+        count, warnings = add_file(store, name, data, replace)
+    except DocumentExists as e:
+        raise HTTPException(409, str(e))
     except ValueError as e:
         raise HTTPException(400, str(e))
     return {"passages": count, "warnings": warnings}

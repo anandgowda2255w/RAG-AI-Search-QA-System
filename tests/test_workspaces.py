@@ -28,7 +28,7 @@ def test_api_isolates_libraries(monkeypatch, tmp_path, backend):
     a = {"Authorization": "Bearer " + KEY_A}
     b = {"Authorization": "Bearer " + KEY_B}
 
-    def ingest(store, name, data):
+    def ingest(store, name, data, replace):
         store.add(name, [Chunk(data.decode())], None, "")
         return 1, []
 
